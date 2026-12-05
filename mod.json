@@ -1,0 +1,10 @@
+{
+  "id": "mod_settings_organizer",
+  "name": "Mod Settings Organizer",
+  "description": "What the mod does, in one line.",
+  "version": "0.1.0",
+  "author": "Ricardo-Bertolotti",
+  "api": "1.6",
+  "entry": "Main",
+  "uses": []
+}
