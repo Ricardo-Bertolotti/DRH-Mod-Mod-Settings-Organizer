@@ -2,10 +2,10 @@
   "id": "mod_settings_organizer",
   "name": "Mod Settings Organizer",
   "description": "The MODS settings page sorted A-Z or Z-A, favorites on top, each mod's options folded under its name.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "RB7",
   "api": "1.6",
   "entry": "Main",
   "uses": ["extends"],
-  "drh": "19"
+  "drh": "20"
 }

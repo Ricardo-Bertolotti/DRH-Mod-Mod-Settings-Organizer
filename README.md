@@ -18,7 +18,13 @@ The MODS page of the settings, tidy: a sort line on top, then every mod under it
 
 When the settings show a tab, the mod looks at it once: on the MODS tab it reads the yellow headers the game drew over each mod's options, sorts them, and shows its own header in their place: the star, the name at the tabs' size and the fold arrow (the game's come back when you leave the tab). It finds the option rows through the menu navigation the game links for the controller, and while the page is shown it drives the scroll bar's art itself (arrows, track, handle), so the scrolling ends where the shown options end. It changes only the rows' place, whether they are shown, their up and down links, and what their focus scrolls. Nothing runs per frame and nothing is sent to the server; everything it holds is let go when the settings close. Your sort choice and favorites are kept in the mod's data folder (`prefs.json`): read when the MODS page is shown, let go when the settings close, written only when something changes.
 
-It reads game internals (the settings rows, the scroll bar and the menu navigation), so it is `extends` and tested on DRH 19.
+It reads game internals (the settings rows, the scroll bar and the menu navigation), so it is `extends` and tested on DRH 20.
+
+## Changelog
+
+### 1.0.1
+
+- Works on DRH 20: opening the MODS page no longer freezes the game.
 
 ## License
 

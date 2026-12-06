@@ -43,7 +43,10 @@ class Organizer {
 	/** Mods opened while this pop-up is up, kept across its tabs; forgotten when it closes. */
 	var opened:Map<String, Bool> = new Map();
 
-	/** Above the first row (the selected tab), below the last (reset), and what steps right into the list. */
+	/**
+	 * Above the first row (the selected tab) and below the last (reset), as DRH 19 links them; null where the
+	 * list loops (DRH 20). The rail is what steps right into the list.
+	 */
 	var above:Null<UIObject>;
 
 	var below:Null<UIObject>;
@@ -100,9 +103,12 @@ class Organizer {
 			return;
 		if (prefs == null)
 			prefs = new Prefs(prefsFile, log);
-		above = rows[0].upNavigation;
-		below = rows[rows.length - 1].downNavigation;
-		rail = railOf(rows[0]);
+		var last = rows[rows.length - 1];
+		above = rowOf(rows[0].upNavigation) == null ? rows[0].upNavigation : null;
+		below = rowOf(last.downNavigation) == null ? last.downNavigation : null;
+		// The selected tab: above the first row, or left of every row when the list loops.
+		var selected = above != null ? above : rows[0].leftNavigation;
+		rail = railOf(rows[0], selected);
 		groups = found;
 		scroller = Scroller.of(target);
 		// A row the controller reaches scrolls into view by what is shown, not by the game's full length.
@@ -110,7 +116,7 @@ class Organizer {
 			for (row in rows)
 				row.focusedCallback = reveal;
 
-		var tab = rail.length > 0 ? firstText(rail[0].root, 0) : null;
+		var tab = rail.length > 0 ? firstText(selected.root, 0) : null;
 		var style = new Style(title, tab == null ? 0 : Style.sizeLike(tab, target));
 		var width = target.scrollRect.width;
 		var left = title.x;
@@ -142,23 +148,33 @@ class Organizer {
 			row = rowOf(focused.downNavigation.rightNavigation);
 		if (row == null)
 			return [];
-		while (rowOf(row.upNavigation) != null)
+		// Up to the first row, or once round when the last row steps down to the first (DRH 20).
+		var seen:Array<SettingRow> = [row];
+		while (rowOf(row.upNavigation) != null && seen.indexOf(rowOf(row.upNavigation)) < 0) {
 			row = rowOf(row.upNavigation);
+			seen.push(row);
+		}
 		var rows:Array<SettingRow> = [];
 		while (row != null && rows.indexOf(row) < 0) {
 			rows.push(row);
 			row = rowOf(row.downNavigation);
 		}
+		// A loop is walked from anywhere in it: top to bottom by their place.
+		rows.sort((a, b) -> yOf(a) < yOf(b) ? -1 : (yOf(a) > yOf(b) ? 1 : 0));
 		return rows;
+	}
+
+	static function yOf(row:SettingRow):Float {
+		return row.root == null ? 0 : row.root.y;
 	}
 
 	static function rowOf(target:Null<UIObject>):Null<SettingRow> {
 		return target == null ? null : Std.downcast(target, SettingRow);
 	}
 
-	/** The tabs and the reset button, top to bottom: each steps right into the list's first row. */
-	static function railOf(first:SettingRow):Array<UIObject> {
-		var top = first.upNavigation;
+	/** The tabs and the reset button, from `from` (one of them): each steps right into the list's first row. */
+	static function railOf(first:SettingRow, from:Null<UIObject>):Array<UIObject> {
+		var top = from;
 		if (top == null || top.rightNavigation != first)
 			return [];
 		var seen:Array<UIObject> = [top];
@@ -269,7 +285,7 @@ class Organizer {
 
 	/**
 	 * Up and down through the sort line and what is shown, a star left of its name; the tabs and reset
-	 * step right into the sort line, the last shown steps down to reset.
+	 * step right into the sort line, the last shown steps down to reset (DRH 19) or back to the top.
 	 */
 	function link(shown:Array<UIObject>):Void {
 		if (shown.length == 0 || bar == null)
@@ -287,10 +303,11 @@ class Organizer {
 		for (i in 0...shown.length - 1)
 			shown[i].isAbove(shown[i + 1]);
 		var first = bar.button;
-		bar.link(above, shown[0]);
+		var last = shown[shown.length - 1];
+		// Without the tab above and reset below (DRH 20), the list loops like the game's own.
+		bar.link(above != null ? above : last, shown[0]);
 		shown[0].upNavigation = first;
-		if (below != null)
-			shown[shown.length - 1].downNavigation = below;
+		last.downNavigation = below != null ? below : first;
 		for (item in rail) {
 			item.clearRightNavigation();
 			item.rightNavigation = first;
